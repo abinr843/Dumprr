@@ -144,6 +144,19 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // ─── 4b. Allow guest viewers to codes and announcements unconditionally ───
+  const isCodesOrAnnouncements =
+    pathname === "/codes" ||
+    pathname.startsWith("/codes/") ||
+    pathname === "/announcements" ||
+    pathname.startsWith("/announcements/") ||
+    (pathname.startsWith("/api/codes") && request.method === "GET") ||
+    (pathname.startsWith("/api/announcements") && request.method === "GET");
+
+  if (isCodesOrAnnouncements) {
+    return NextResponse.next({ request });
+  }
+
   // ─── 5. Determine if this route actually needs auth checks ───
   const adminPaths = ["/admin", "/trash", "/audit-logs", "/users"];
   const isAdminPath = adminPaths.some(
@@ -154,7 +167,9 @@ export async function proxy(request: NextRequest) {
   const purelyPublicPaths = [
     "/",
     "/files",
-    "/posts",
+    "/codes",
+    "/announcements",
+    "/recent",
     "/signup",
     "/forgot-password",
     "/reset-password",

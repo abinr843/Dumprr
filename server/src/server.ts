@@ -22,7 +22,8 @@ import feedRoutes from "./routes/feed.routes.js";
 import searchRoutes from "./routes/search.routes.js";
 import filesRoutes from "./routes/files.routes.js";
 import foldersRoutes from "./routes/folders.routes.js";
-import postsRoutes from "./routes/posts.routes.js";
+import codesRoutes from "./routes/codes.routes.js";
+import announcementsRoutes from "./routes/announcements.routes.js";
 import trashRoutes from "./routes/trash.routes.js";
 import adminOverviewRoutes from "./routes/admin/overview.routes.js";
 import adminStorageRoutes from "./routes/admin/storage.routes.js";
@@ -78,7 +79,8 @@ app.use("/api/search", searchRoutes);
 // Resource routes (auth-aware, admin-required for mutations)
 app.use("/api/files", filesRoutes);
 app.use("/api/folders", foldersRoutes);
-app.use("/api/posts", postsRoutes);
+app.use("/api/codes", codesRoutes);
+app.use("/api/announcements", announcementsRoutes);
 app.use("/api/trash", trashRoutes);
 
 // Admin routes (all require admin authentication)

@@ -17,10 +17,12 @@ import {
   RefreshCw,
   TrendingUp,
   Download,
+  Code2,
 } from "lucide-react";
 import { LayoutShell } from "@/components/layout/LayoutShell";
 import { ActivityFeed } from "@/components/feed/ActivityFeed";
 import { RecentTrayClient } from "@/components/recent/RecentTrayClient";
+import { AnnouncementBanner } from "@/components/announcements/AnnouncementBanner";
 import { getSession } from "@/lib/auth/session";
 import { getRecentFeed } from "@/lib/feed/recent";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -43,7 +45,7 @@ export default async function HomePage() {
 
   const adminClient = createAdminClient();
 
-  const [filesResult, postsCountResult, foldersCountResult, initialFeed] =
+  const [filesResult, foldersCountResult, codesCountResult, announcementsCountResult, initialFeed] =
     await Promise.all([
       adminClient
         .from("files")
@@ -51,25 +53,27 @@ export default async function HomePage() {
         .is("deleted_at", null)
         .eq("status", "active"),
       adminClient
-        .from("posts")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "published")
-        .is("deleted_at", null),
-      adminClient
         .from("folders")
         .select("id", { count: "exact", head: true })
         .is("deleted_at", null),
+      adminClient
+        .from("codes")
+        .select("id", { count: "exact", head: true }),
+      adminClient
+        .from("announcements")
+        .select("id", { count: "exact", head: true })
+        .or("expires_at.is.null,expires_at.gt.now()"),
       getRecentFeed({ limit: 10 }),
     ]);
-
 
   const fileCount = filesResult.data?.length ?? 0;
   const totalBytes = filesResult.data?.reduce(
     (acc: number, f: { size_bytes: number | null }) => acc + (f.size_bytes || 0),
     0
   ) ?? 0;
-  const postCount = postsCountResult.count ?? 0;
   const folderCount = foldersCountResult.count ?? 0;
+  const codeCount = codesCountResult.count ?? 0;
+  const announcementCount = announcementsCountResult.count ?? 0;
 
   const displayName = session?.profile?.full_name ||
     session?.user?.email?.split("@")[0] || "User";
@@ -139,6 +143,9 @@ export default async function HomePage() {
           </div>
         </div>
 
+        {/* ─── Urgent / Pinned Announcement Banner ─── */}
+        <AnnouncementBanner />
+
         {/* ─── Stat Cards ─── */}
         <div style={{
           display: "grid",
@@ -173,33 +180,33 @@ export default async function HomePage() {
             <ArrowRight size={15} className="stat-arrow" />
           </Link>
 
-          <Link href="/posts" className="stat-card" style={{ textDecoration: "none" }}>
-            <div className="stat-icon" style={{ background: "rgba(236,72,153,0.12)", color: "#f472b6" }}>
-              <Megaphone size={22} />
+          <Link href="/codes" prefetch={false} className="stat-card" style={{ textDecoration: "none" }}>
+            <div className="stat-icon" style={{ background: "rgba(16,185,129,0.12)", color: "#34d399" }}>
+              <Code2 size={22} />
             </div>
             <div className="stat-body">
-              <div className="stat-label">Posts</div>
-              <div className="stat-value">{postCount}</div>
+              <div className="stat-label">Lab Programs</div>
+              <div className="stat-value">{codeCount}</div>
               <div className="stat-change">
-                <TrendingUp size={11} /> +1 this month
+                <TrendingUp size={11} /> Full scripts & previews
               </div>
             </div>
             <ArrowRight size={15} className="stat-arrow" />
           </Link>
 
-          <div className="stat-card" style={{ cursor: "default" }}>
-            <div className="stat-icon" style={{ background: "rgba(16,185,129,0.12)", color: "#34d399" }}>
-              <Download size={22} />
+          <Link href="/announcements" prefetch={false} className="stat-card" style={{ textDecoration: "none" }}>
+            <div className="stat-icon" style={{ background: "rgba(245,158,11,0.12)", color: "#fbbf24" }}>
+              <Megaphone size={22} />
             </div>
             <div className="stat-body">
-              <div className="stat-label">Total Downloads</div>
-              <div className="stat-value">1,284</div>
+              <div className="stat-label">Announcements</div>
+              <div className="stat-value">{announcementCount}</div>
               <div className="stat-change">
-                <TrendingUp size={11} /> +18% this month
+                <TrendingUp size={11} /> Notices & alerts
               </div>
             </div>
             <ArrowRight size={15} className="stat-arrow" />
-          </div>
+          </Link>
         </div>
 
         {/* ─── Main Content Row: Feed / Directory + Right Panel ─── */}
@@ -268,7 +275,8 @@ export default async function HomePage() {
                 </Link>
 
                 <Link
-                  href="/posts"
+                  href="/codes"
+                  prefetch={false}
                   style={{
                     display: "flex", flexDirection: "column", gap: "var(--space-3)",
                     padding: "var(--space-5)",
@@ -283,7 +291,44 @@ export default async function HomePage() {
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                     <div style={{
                       width: 36, height: 36, borderRadius: "var(--radius-md)",
-                      background: "rgba(236,72,153,0.12)", color: "#f472b6",
+                      background: "rgba(16,185,129,0.12)", color: "#34d399",
+                      display: "flex", alignItems: "center", justifyContent: "center"
+                    }}>
+                      <Code2 size={18} />
+                    </div>
+                    <ArrowRight size={16} style={{ color: "var(--text-muted)" }} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: "var(--text-sm)", fontWeight: 600, color: "var(--text-primary)" }}>
+                      Lab Code Repository
+                    </div>
+                    <div style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)", marginTop: 4, lineHeight: 1.5 }}>
+                      Access C, Python, and web lab source programs with raw file downloads and full preview.
+                    </div>
+                  </div>
+                  <span style={{ fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--color-primary-light)", marginTop: "auto" }}>
+                    Browse codes &rarr;
+                  </span>
+                </Link>
+
+                <Link
+                  href="/announcements"
+                  prefetch={false}
+                  style={{
+                    display: "flex", flexDirection: "column", gap: "var(--space-3)",
+                    padding: "var(--space-5)",
+                    borderRadius: "var(--radius-lg)",
+                    background: "rgba(255,255,255,0.03)",
+                    border: "1px solid var(--border-subtle)",
+                    textDecoration: "none",
+                    transition: "all var(--transition-normal)",
+                  }}
+                  className="guest-feature-card"
+                >
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <div style={{
+                      width: 36, height: 36, borderRadius: "var(--radius-md)",
+                      background: "rgba(245,158,11,0.12)", color: "#fbbf24",
                       display: "flex", alignItems: "center", justifyContent: "center"
                     }}>
                       <Megaphone size={18} />
@@ -292,16 +337,18 @@ export default async function HomePage() {
                   </div>
                   <div>
                     <div style={{ fontSize: "var(--text-sm)", fontWeight: 600, color: "var(--text-primary)" }}>
-                      Announcements & Updates
+                      Campus Announcements
                     </div>
                     <div style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)", marginTop: 4, lineHeight: 1.5 }}>
-                      Stay informed with release notes, updates, and articles published by the team.
+                      Check important broadcasts, lab submission deadlines, and official campus notices.
                     </div>
                   </div>
                   <span style={{ fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--color-primary-light)", marginTop: "auto" }}>
-                    Read posts &rarr;
+                    View notices &rarr;
                   </span>
                 </Link>
+
+
               </div>
 
               {/* Guest CTA Banner */}
@@ -382,31 +429,29 @@ export default async function HomePage() {
                         <div className="action-btn-label">New Folder</div>
                         <div className="action-btn-desc">Organize content</div>
                       </a>
-                      <a href="#new-post" className="action-btn">
-                        <div className="action-btn-icon" style={{ background: "rgba(16,185,129,0.12)", color: "#34d399" }}>
-                          <Edit3 size={15} />
-                        </div>
-                        <div className="action-btn-label">Create Post</div>
-                        <div className="action-btn-desc">Share an update</div>
-                      </a>
                     </>
                   ) : null}
-                  <Link href="/files" className="action-btn">
+                  <Link href="/files" prefetch={false} className="action-btn">
                     <div className="action-btn-icon" style={{ background: "rgba(139,92,246,0.12)", color: "#c4b5fd" }}>
                       <Files size={15} />
                     </div>
                     <div className="action-btn-label">View All Files</div>
                     <div className="action-btn-desc">Browse your files</div>
                   </Link>
-                  {!userIsAdmin && (
-                    <Link href="/posts" className="action-btn">
-                      <div className="action-btn-icon" style={{ background: "rgba(236,72,153,0.12)", color: "#f472b6" }}>
-                        <Megaphone size={15} />
-                      </div>
-                      <div className="action-btn-label">Announcements</div>
-                      <div className="action-btn-desc">Read updates</div>
-                    </Link>
-                  )}
+                  <Link href="/codes" prefetch={false} className="action-btn">
+                    <div className="action-btn-icon" style={{ background: "rgba(16,185,129,0.12)", color: "#34d399" }}>
+                      <Code2 size={15} />
+                    </div>
+                    <div className="action-btn-label">Lab Codes</div>
+                    <div className="action-btn-desc">Browse programs</div>
+                  </Link>
+                  <Link href="/announcements" prefetch={false} className="action-btn">
+                    <div className="action-btn-icon" style={{ background: "rgba(245,158,11,0.12)", color: "#fbbf24" }}>
+                      <Megaphone size={15} />
+                    </div>
+                    <div className="action-btn-label">Announcements</div>
+                    <div className="action-btn-desc">Notices & alerts</div>
+                  </Link>
                 </div>
               </div>
             </div>

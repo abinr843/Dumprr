@@ -1,9 +1,9 @@
 /**
- * Types for the unified activity feed that merges files and posts chronologically.
+ * Types for the activity feed of recent files.
  */
 
 /** Types of items that can appear in the feed */
-export type FeedItemType = "file" | "post";
+export type FeedItemType = "file";
 
 /** Unified shape for a single feed item */
 export interface FeedItem {
@@ -19,11 +19,6 @@ export interface FeedItem {
   downloadUrl?: string;
   previewable?: boolean;
   uploaderName?: string;
-  /** Post-specific */
-  slug?: string;
-  status?: string;
-  tags?: string[];
-  authorName?: string;
 }
 
 /** A group of feed items under a date label */

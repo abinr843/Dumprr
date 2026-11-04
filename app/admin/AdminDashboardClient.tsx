@@ -19,16 +19,20 @@ import {
   FolderOpen,
   Loader2,
   TrendingUp,
+  Code2,
+  Megaphone,
 } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { AdminUploadZone } from "@/components/storage/AdminUploadZone";
-import { PostEditorModal } from "@/components/posts/PostEditorModal";
+import { CreateCodeModal } from "@/components/codes/CreateCodeModal";
+import { CreateAnnouncementModal } from "@/components/announcements/CreateAnnouncementModal";
 
 interface AdminStats {
   users: { count: number; max: number };
   files: { count: number };
-  posts: { count: number };
+  codes?: { count: number };
+  announcements?: { count: number };
   storage: {
     usedBytes: number;
     totalBytes: number;
@@ -83,7 +87,8 @@ export function AdminDashboardClient({
   const [stats, setStats] = useState<AdminStats>(initialStats);
   const [refreshing, setRefreshing] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [postEditorOpen, setPostEditorOpen] = useState(false);
+  const [codeModalOpen, setCodeModalOpen] = useState(false);
+  const [announcementModalOpen, setAnnouncementModalOpen] = useState(false);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -138,19 +143,29 @@ export function AdminDashboardClient({
           </button>
           <button
             type="button"
+            className="admin-quick-btn"
+            style={{ background: "rgba(99, 102, 241, 0.15)", color: "var(--color-primary-light)", borderColor: "rgba(99, 102, 241, 0.35)" }}
+            onClick={() => setCodeModalOpen(true)}
+          >
+            <Code2 size={15} />
+            <span>Post Code</span>
+          </button>
+          <button
+            type="button"
+            className="admin-quick-btn"
+            style={{ background: "rgba(59, 130, 246, 0.15)", color: "#60a5fa", borderColor: "rgba(59, 130, 246, 0.35)" }}
+            onClick={() => setAnnouncementModalOpen(true)}
+          >
+            <Megaphone size={15} />
+            <span>Broadcast</span>
+          </button>
+          <button
+            type="button"
             className="admin-quick-btn admin-quick-btn-outline"
             onClick={() => setUploadOpen(true)}
           >
             <UploadCloud size={15} />
             <span>Upload</span>
-          </button>
-          <button
-            type="button"
-            className="admin-quick-btn admin-quick-btn-primary"
-            onClick={() => setPostEditorOpen(true)}
-          >
-            <Plus size={15} />
-            <span>New Post</span>
           </button>
         </div>
       </div>
@@ -195,19 +210,34 @@ export function AdminDashboardClient({
           </div>
         </div>
 
-        {/* Posts */}
+        {/* Codes */}
         <div className="metric-card">
-          <div className="metric-icon-wrap" style={{ background: "hsl(160,70%,45%,0.12)", color: "hsl(160,70%,45%)" }}>
-            <FileText size={20} />
+          <div className="metric-icon-wrap" style={{ background: "rgba(99, 102, 241, 0.15)", color: "var(--color-primary-light)" }}>
+            <Code2 size={20} />
           </div>
           <div className="metric-body">
-            <div className="metric-label">Published Posts</div>
-            <div className="metric-value">{stats.posts.count}</div>
+            <div className="metric-label">Published Codes</div>
+            <div className="metric-value">{stats.codes?.count ?? 0}</div>
             <div className="metric-note">
-              <Link href="/posts" className="metric-link">Manage posts →</Link>
+              <Link href="/codes" className="metric-link">View code repo →</Link>
             </div>
           </div>
         </div>
+
+        {/* Announcements */}
+        <div className="metric-card">
+          <div className="metric-icon-wrap" style={{ background: "rgba(59, 130, 246, 0.15)", color: "#60a5fa" }}>
+            <Megaphone size={20} />
+          </div>
+          <div className="metric-body">
+            <div className="metric-label">Announcements</div>
+            <div className="metric-value">{stats.announcements?.count ?? 0}</div>
+            <div className="metric-note">
+              <Link href="/announcements" className="metric-link">Manage notices →</Link>
+            </div>
+          </div>
+        </div>
+
 
         {/* Storage */}
         <div className="metric-card">
@@ -286,8 +316,9 @@ export function AdminDashboardClient({
         <div className="admin-nav-grid">
           {[
             { href: "/files", icon: <FolderOpen size={20} />, label: "Files & Folders", desc: "Upload, organize, and manage storage" },
+            { href: "/codes", icon: <Code2 size={20} />, label: "Code Repository", desc: "Lab scripts, C/Python files, full preview" },
+            { href: "/announcements", icon: <Megaphone size={20} />, label: "Announcements", desc: "Urgent notices, exam alerts, deadlines" },
             { href: "/audit-logs", icon: <ShieldCheck size={20} />, label: "Audit Logs", desc: "Full activity trail & security events" },
-            { href: "/posts", icon: <FileText size={20} />, label: "Post Editor", desc: "Manage announcements & posts" },
             { href: "/admin/settings", icon: <SettingsIcon size={20} />, label: "System Settings", desc: "Configure platform options" },
           ].map((item) => (
             <Link key={item.href} href={item.href} className="admin-nav-card">
@@ -316,7 +347,6 @@ export function AdminDashboardClient({
               const targetName =
                 (meta.target_name as string) ||
                 (meta.fileName as string) ||
-                (meta.postTitle as string) ||
                 "";
               const color = actionColor(event.action);
               const isSuccess = !(meta.result === "FAILED") && !event.action.startsWith("security.");
@@ -382,19 +412,28 @@ export function AdminDashboardClient({
         </>
       )}
 
-      {/* ── Post Editor Modal ────────────────────────────────── */}
-      {postEditorOpen && (
-        <PostEditorModal
-          post={null}
-          onClose={() => setPostEditorOpen(false)}
-          onSaved={() => {
-            setPostEditorOpen(false);
+
+      {/* ── Code Creation Modal ───────────────────────────────── */}
+      {codeModalOpen && (
+        <CreateCodeModal
+          onClose={() => setCodeModalOpen(false)}
+          onSuccess={() => {
+            setCodeModalOpen(false);
             refresh();
           }}
         />
       )}
 
-      {/* ── Styles ───────────────────────────────────────────── */}
+      {/* ── Announcement Modal ─────────────────────────────────── */}
+      {announcementModalOpen && (
+        <CreateAnnouncementModal
+          onClose={() => setAnnouncementModalOpen(false)}
+          onSuccess={() => {
+            setAnnouncementModalOpen(false);
+            refresh();
+          }}
+        />
+      )}
       <style jsx>{`
         @keyframes spin { to { transform: rotate(360deg); } }
 

@@ -33,20 +33,16 @@ export function canDeleteFolder(role?: UserRole | null): boolean {
   return role ? isAdmin(role) : false;
 }
 
-/** Can the user create posts? (admins only) */
-export function canCreatePost(role?: UserRole | null): boolean {
+/** Can the user manage/create codes? (admins only) */
+export function canManageCodes(role?: UserRole | null): boolean {
   return role ? isAdmin(role) : false;
 }
 
-/** Can the user publish posts? (admins only) */
-export function canPublishPost(role?: UserRole | null): boolean {
+/** Can the user manage/create announcements? (admins only) */
+export function canManageAnnouncements(role?: UserRole | null): boolean {
   return role ? isAdmin(role) : false;
 }
 
-/** Can the user delete a post? (admins only) */
-export function canDeletePost(role?: UserRole | null): boolean {
-  return role ? isAdmin(role) : false;
-}
 
 /** Can the user view trash / soft-deleted items? (admins only) */
 export function canViewTrash(role?: UserRole | null): boolean {

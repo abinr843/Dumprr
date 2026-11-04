@@ -4,7 +4,7 @@
 
 export interface RecentItem {
   id: string;
-  type: "file" | "post";
+  type: "file";
   title: string;
   extension?: string | null;
   viewedAt: string;

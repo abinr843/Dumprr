@@ -16,6 +16,8 @@ import {
   ExternalLink,
   Sparkles,
   LogIn,
+  Code2,
+  Megaphone,
 } from "lucide-react";
 
 interface MobileNavProps {
@@ -27,14 +29,14 @@ interface MobileNavProps {
 const GUEST_MOBILE_ITEMS = [
   { href: "/", label: "Home", icon: LayoutDashboard },
   { href: "/files", label: "Files", icon: FolderOpen },
-  { href: "/posts", label: "Posts", icon: FileText },
+  { href: "/codes", label: "Codes", icon: Code2 },
 ];
 
 /** Signed-in regular users */
 const AUTH_MOBILE_ITEMS = [
   { href: "/", label: "Home", icon: LayoutDashboard },
   { href: "/files", label: "Files", icon: FolderOpen },
-  { href: "/posts", label: "Posts", icon: FileText },
+  { href: "/codes", label: "Codes", icon: Code2 },
   { href: "/recent", label: "Recent", icon: Clock },
 ];
 
@@ -42,7 +44,7 @@ const AUTH_MOBILE_ITEMS = [
 const ADMIN_NAV_ITEMS = [
   { href: "/", label: "Home", icon: LayoutDashboard },
   { href: "/files", label: "Files", icon: FolderOpen },
-  { href: "/posts", label: "Posts", icon: FileText },
+  { href: "/codes", label: "Codes", icon: Code2 },
   { href: "/admin", label: "Admin", icon: Shield, isAdmin: true },
 ];
 
@@ -126,6 +128,21 @@ export function MobileNav({ userRole, userEmail }: MobileNavProps) {
         </div>
 
         <div className="mobile-drawer-grid">
+          <Link
+            href="/announcements"
+            prefetch={false}
+            className={`drawer-card ${pathname === "/announcements" ? "drawer-card-active" : ""}`}
+            onClick={() => setDrawerOpen(false)}
+          >
+            <div className="drawer-card-icon" style={{ background: "rgba(59, 130, 246, 0.15)", color: "#60a5fa" }}>
+              <Megaphone size={18} />
+            </div>
+            <div className="drawer-card-text">
+              <span className="drawer-card-title">Announcements</span>
+              <span className="drawer-card-desc">Notices & alerts</span>
+            </div>
+          </Link>
+
           <Link
             href="/about"
             prefetch={false}
@@ -219,15 +236,7 @@ export function MobileNav({ userRole, userEmail }: MobileNavProps) {
           )}
         </div>
 
-        <div className="mobile-drawer-credit">
-          <div className="credit-left">
-            <span className="credit-dot" />
-            <span className="credit-text">
-              Engineered & developed by <strong>Abin</strong>
-            </span>
-          </div>
-          <Sparkles size={14} className="credit-sparkle" />
-        </div>
+
       </div>
 
       {/* ── Bottom tab bar ── */}

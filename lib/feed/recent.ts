@@ -69,7 +69,7 @@ interface GetRecentFeedOptions {
  * Can be called directly from Server Components (zero HTTP overhead) or
  * from the route handler for client-initiated refreshes.
  *
- * Returns files + posts merged chronologically, grouped into date buckets.
+ * Returns files grouped into date buckets.
  */
 export async function getRecentFeed(
   options: GetRecentFeedOptions = {}
@@ -77,30 +77,17 @@ export async function getRecentFeed(
   const limit = Math.min(options.limit ?? 10, 100);
   const adminClient = createAdminClient();
 
-  // Fetch recent active files AND recent published posts concurrently
-  const [filesResult, postsResult] = await Promise.all([
-    adminClient
-      .from("files")
-      .select(
-        "id, display_name, original_name, name, extension, size_bytes, mime_type, created_at, profiles:owner_id(full_name, username)"
-      )
-      .eq("status", "active")
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .limit(limit),
-    adminClient
-      .from("posts")
-      .select(
-        "id, title, slug, excerpt, status, tags, published_at, created_at, profiles:author_id(full_name)"
-      )
-      .eq("status", "published")
-      .is("deleted_at", null)
-      .order("published_at", { ascending: false, nullsFirst: false })
-      .limit(limit),
-  ]);
+  const filesResult = await adminClient
+    .from("files")
+    .select(
+      "id, display_name, original_name, name, extension, size_bytes, mime_type, created_at, profiles:owner_id(full_name, username)"
+    )
+    .eq("status", "active")
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(limit);
 
   const files = filesResult.data;
-  const posts = postsResult.data;
 
   // Normalize files into FeedItems
   const fileItems: FeedItem[] = (files || []).map((f) => {
@@ -124,32 +111,11 @@ export async function getRecentFeed(
     };
   });
 
-  // Normalize posts into FeedItems
-  const postItems: FeedItem[] = (posts || []).map((p) => ({
-    id: p.id,
-    type: "post" as const,
-    title: p.title,
-    description: p.excerpt || undefined,
-    timestamp: p.published_at || p.created_at,
-    slug: p.slug,
-    status: p.status,
-    tags: p.tags,
-    authorName:
-      (p.profiles as unknown as { full_name: string } | null)?.full_name ||
-      "Admin",
-  }));
-
-  // Merge and sort by timestamp descending
-  const allItems = [...fileItems, ...postItems].sort(
-    (a, b) =>
-      new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-  );
-
   // Group by relative date
-  const groups = groupByDate(allItems.slice(0, limit));
+  const groups = groupByDate(fileItems);
 
   return {
     groups,
-    totalItems: allItems.length,
+    totalItems: fileItems.length,
   };
 }

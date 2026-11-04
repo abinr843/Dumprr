@@ -9,7 +9,6 @@ export function RecentTrayClient() {
   return (
     <RecentTray
       onSelectFile={(id) => router.push(`/files?preview=${id}`)}
-      onSelectPost={(id) => router.push(`/posts?post=${id}`)}
     />
   );
 }

@@ -59,21 +59,6 @@ export const AUDIT_ACTIONS = {
   FOLDER_RESTORED: "folder.restored",
   FOLDER_PERMANENTLY_DELETED: "folder.permanently_deleted",
 
-  // Posts — legacy
-  POST_CREATE: "post.create",
-  POST_UPDATE: "post.update",
-  POST_PUBLISH: "post.publish",
-  POST_DELETE: "post.delete",
-  POST_ARCHIVE: "post.archive",
-
-  // Posts — CRUD lifecycle (Day 6)
-  POST_CREATED: "post.created",
-  POST_VIEWED: "post.viewed",
-  POST_EDITED: "post.edited",
-  POST_DELETED: "post.deleted",
-  POST_RESTORED: "post.restored",
-  POST_PERMANENTLY_DELETED: "post.permanently_deleted",
-
   // Files — View & Download (Day 6)
   FILE_VIEWED: "file.viewed",
   FILE_DOWNLOADED: "file.downloaded",
@@ -94,6 +79,16 @@ export const AUDIT_ACTIONS = {
   TRASH_VIEWED: "trash.viewed",
   TRASH_EMPTIED: "trash.emptied",
   TRASH_CLEANUP_COMPLETED: "trash.cleanup_completed",
+
+  // Codes
+  CODE_CREATED: "code.created",
+  CODE_UPDATED: "code.updated",
+  CODE_DELETED: "code.deleted",
+
+  // Announcements
+  ANNOUNCEMENT_CREATED: "announcement.created",
+  ANNOUNCEMENT_UPDATED: "announcement.updated",
+  ANNOUNCEMENT_DELETED: "announcement.deleted",
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
@@ -102,7 +97,8 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
 export type AuditEntityType =
   | "file"
   | "folder"
-  | "post"
+  | "code"
+  | "announcement"
   | "user"
   | "settings"
   | "auth"

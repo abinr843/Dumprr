@@ -1,9 +1,9 @@
 /**
- * Types for unified search across files, folders, and posts.
+ * Types for search across files, codes, announcements, and folders.
  */
 
 /** Search result categories */
-export type SearchCategory = "all" | "files" | "posts" | "folders";
+export type SearchCategory = "all" | "files" | "codes" | "announcements" | "folders";
 
 /** Search filter parameters */
 export interface SearchQueryFilter {
@@ -15,21 +15,23 @@ export interface SearchQueryFilter {
 /** A single search result item */
 export interface SearchResultItem {
   id: string;
-  type: "file" | "post" | "folder";
+  type: "file" | "folder" | "code" | "announcement";
   title: string;
   description?: string;
-  /** File-specific */
+  /** File or Code specific */
   extension?: string | null;
   sizeBytes?: number;
   mimeType?: string;
-  /** Post-specific */
-  slug?: string;
-  status?: string;
-  publishedAt?: string;
-  tags?: string[];
-  postType?: string;
-  codeLanguage?: string | null;
   snippet?: string;
+  /** Code-specific */
+  language?: string;
+  filename?: string;
+  subject?: string;
+  code?: string;
+  /** Announcement-specific */
+  priority?: "info" | "important" | "urgent";
+  message?: string;
+  attachedFileId?: string | null;
   /** Folder-specific */
   color?: string;
   parentId?: string | null;
@@ -41,7 +43,8 @@ export interface SearchResultItem {
 /** Categorised search results */
 export interface SearchResults {
   files: SearchResultItem[];
-  posts: SearchResultItem[];
+  codes: SearchResultItem[];
+  announcements: SearchResultItem[];
   folders: SearchResultItem[];
 }
 

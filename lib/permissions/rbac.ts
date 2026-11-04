@@ -6,7 +6,7 @@ import { hasMinimumRole } from "@/lib/auth/roles";
  * Maps resource + action to a minimum required role.
  */
 
-type Resource = "file" | "folder" | "post" | "audit_log" | "settings" | "user";
+type Resource = "file" | "folder" | "code" | "announcement" | "audit_log" | "settings" | "user";
 type Action = "create" | "read" | "update" | "delete" | "manage";
 
 /** Minimum role required for each resource/action combination */
@@ -23,13 +23,19 @@ const RBAC_MATRIX: Record<Resource, Partial<Record<Action, UserRole>>> = {
     update: "member",
     delete: "member",
   },
-  post: {
-    create: "member",
+  code: {
+    create: "admin",
     read: "viewer",
-    update: "member",
-    delete: "member",
-    manage: "admin",
+    update: "admin",
+    delete: "admin",
   },
+  announcement: {
+    create: "admin",
+    read: "viewer",
+    update: "admin",
+    delete: "admin",
+  },
+
   audit_log: {
     read: "admin",
   },

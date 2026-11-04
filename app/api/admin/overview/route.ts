@@ -21,29 +21,32 @@ export async function GET(req: NextRequest) {
     usersResult,
     filesResult,
     storageResult,
-    postsResult,
     uploadsResult,
     downloadsResult,
     failedResult,
     recentEventsResult,
+    codesResult,
+    announcementsResult,
   ] = await Promise.allSettled([
     admin.from("profiles").select("id", { count: "exact", head: true }),
     admin.from("files").select("id", { count: "exact", head: true }).eq("status", "active").is("deleted_at", null),
     admin.from("files").select("size_bytes").eq("status", "active").is("deleted_at", null),
-    admin.from("posts").select("id", { count: "exact", head: true }).eq("status", "published").is("deleted_at", null),
     admin.from("files").select("id", { count: "exact", head: true }).gte("created_at", since24h).is("deleted_at", null),
     admin.from("audit_logs").select("id", { count: "exact", head: true }).in("action", ["file.download", "file.downloaded"]).gte("created_at", since24h),
     admin.from("audit_logs").select("id", { count: "exact", head: true }).or("action.like.security.%,metadata->>result.eq.FAILED").gte("created_at", since24h),
-    admin.from("audit_logs").select("id,action,entity_type,actor_id,ip_address,metadata,created_at").or("action.like.security.%,action.like.file.%,action.like.post.%,action.like.folder.%").order("created_at", { ascending: false }).limit(5),
+    admin.from("audit_logs").select("id,action,entity_type,actor_id,ip_address,metadata,created_at").or("action.like.security.%,action.like.file.%,action.like.folder.%,action.like.code.%,action.like.announcement.%").order("created_at", { ascending: false }).limit(5),
+    admin.from("codes").select("id", { count: "exact", head: true }),
+    admin.from("announcements").select("id", { count: "exact", head: true }),
   ]);
 
   const userCount = usersResult.status === "fulfilled" ? (usersResult.value.count ?? 0) : 0;
   const filesCount = filesResult.status === "fulfilled" ? (filesResult.value.count ?? 0) : 0;
+  const codesCount = codesResult.status === "fulfilled" ? (codesResult.value.count ?? 0) : 0;
+  const announcementsCount = announcementsResult.status === "fulfilled" ? (announcementsResult.value.count ?? 0) : 0;
   let storageUsedBytes = 0;
   if (storageResult.status === "fulfilled" && storageResult.value.data) {
     storageUsedBytes = storageResult.value.data.reduce((sum: number, f: { size_bytes: number | null }) => sum + (f.size_bytes || 0), 0);
   }
-  const postsCount = postsResult.status === "fulfilled" ? (postsResult.value.count ?? 0) : 0;
   const uploadsToday = uploadsResult.status === "fulfilled" ? (uploadsResult.value.count ?? 0) : 0;
   const downloadsToday = downloadsResult.status === "fulfilled" ? (downloadsResult.value.count ?? 0) : 0;
   const failedActionsToday = failedResult.status === "fulfilled" ? (failedResult.value.count ?? 0) : 0;
@@ -52,7 +55,8 @@ export async function GET(req: NextRequest) {
   return ok({
     users: { count: userCount, max: MAX_USERS, percentFull: Math.min(100, Math.round((userCount / MAX_USERS) * 100)) },
     files: { count: filesCount },
-    posts: { count: postsCount },
+    codes: { count: codesCount },
+    announcements: { count: announcementsCount },
     storage: {
       usedBytes: storageUsedBytes,
       totalBytes: QUOTA_BYTES,

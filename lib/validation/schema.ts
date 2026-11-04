@@ -73,48 +73,37 @@ export const folderMoveSchema = z.object({
   parent_id: z.string().uuid().nullable(),
 });
 
-// ---- Posts ----
-export const postStatusSchema = z.enum([
-  "draft",
-  "published",
-  "archived",
-  "trash",
-  "deleted",
-]);
-
-export const postCreateSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, "Title is required")
-    .max(200, "Title is too long"),
-  slug: z
-    .string()
-    .max(200, "Slug is too long")
-    .regex(
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      "Slug must be lowercase with hyphens only"
-    )
-    .optional(),
-  content: z.string().optional().default(""),
-  excerpt: z.string().max(500, "Excerpt is too long").optional().default(""),
-  status: postStatusSchema.optional().default("draft"),
-  featured_image_url: z.string().url().optional().or(z.literal("")),
-  tags: z.array(z.string().max(50)).max(20, "Too many tags").optional(),
-  post_type: z.enum(["article", "code"]).optional().default("article"),
-  code_language: z.string().max(30).optional().nullable(),
-  code_filename: z.string().max(255).optional().nullable(),
-  is_pinned: z.boolean().optional().default(false),
+// ---- Codes ----
+export const codeCreateSchema = z.object({
+  title: z.string().trim().min(1, "Title is required").max(200),
+  filename: z.string().trim().min(1, "Filename is required").max(100),
+  language: z.string().trim().min(1).max(50).default("c"),
+  subject: z.string().trim().max(100).default("General"),
+  code: z.string().min(1, "Source code cannot be empty"),
+  description: z.string().trim().max(1000).nullable().optional(),
+  is_pinned: z.boolean().default(false),
 });
 
-export const postUpdateSchema = postCreateSchema.partial().extend({
-  change_summary: z.string().max(280).optional(),
+export const codeUpdateSchema = codeCreateSchema.partial();
+
+// ---- Announcements ----
+export const announcementPrioritySchema = z.enum(["info", "important", "urgent"]);
+
+export const announcementCreateSchema = z.object({
+  title: z.string().trim().min(1, "Title is required").max(200),
+  message: z.string().trim().min(1, "Message is required").max(5000),
+  priority: announcementPrioritySchema.default("info"),
+  is_pinned: z.boolean().default(false),
+  attached_file_id: z.string().uuid("Invalid file attachment ID").nullable().optional(),
+  expires_at: z.string().datetime().nullable().optional(),
 });
+
+export const announcementUpdateSchema = announcementCreateSchema.partial();
 
 // ---- Search ----
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(1, "Search query is required").max(100),
-  type: z.enum(["all", "files", "posts", "folders"]).optional().default("all"),
+  type: z.enum(["all", "files", "codes", "announcements", "folders"]).optional().default("all"),
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
 });
 

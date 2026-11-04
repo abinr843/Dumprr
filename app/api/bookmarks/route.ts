@@ -29,16 +29,14 @@ export async function GET() {
     if (error) throw error;
     const rows = (data || []) as {
       id: string;
-      item_type: "file" | "post";
+      item_type: "file";
       item_id: string;
       created_at: string;
     }[];
 
     // Enrich with titles (best-effort, tolerate failures)
     const fileIds = rows.filter((r) => r.item_type === "file").map((r) => r.item_id);
-    const postIds = rows.filter((r) => r.item_type === "post").map((r) => r.item_id);
     const fileMap = new Map<string, unknown>();
-    const postMap = new Map<string, unknown>();
     if (fileIds.length > 0) {
       const { data: files } = await adminClient
         .from("files")
@@ -46,17 +44,9 @@ export async function GET() {
         .in("id", fileIds);
       (files || []).forEach((f: { id: string }) => fileMap.set(f.id, f));
     }
-    if (postIds.length > 0) {
-      const { data: posts } = await adminClient
-        .from("posts")
-        .select("id, title, slug, status")
-        .in("id", postIds);
-      (posts || []).forEach((p: { id: string }) => postMap.set(p.id, p));
-    }
     const bookmarks = rows.map((r) => ({
       ...r,
-      file: r.item_type === "file" ? fileMap.get(r.item_id) ?? null : null,
-      post: r.item_type === "post" ? postMap.get(r.item_id) ?? null : null,
+      file: fileMap.get(r.item_id) ?? null,
     }));
     return ok({ bookmarks });
   } catch {
@@ -75,8 +65,8 @@ export async function POST(req: NextRequest) {
   } catch {
     return badRequest("We couldn't process your request. Please refresh and try again.");
   }
-  if (body.item_type !== "file" && body.item_type !== "post") {
-    return badRequest("Please specify whether you're saving a file or a post.");
+  if (body.item_type !== "file") {
+    return badRequest("Please specify a valid item to bookmark.");
   }
   if (!body.item_id) {
     return badRequest("Please choose an item to bookmark.");
@@ -114,7 +104,7 @@ export async function DELETE(req: NextRequest) {
   const url = new URL(req.url);
   const itemType = url.searchParams.get("item_type");
   const itemId = url.searchParams.get("item_id");
-  if ((itemType !== "file" && itemType !== "post") || !itemId) {
+  if (itemType !== "file" || !itemId) {
     return badRequest("We couldn't tell which bookmark to remove. Please try again.");
   }
   const adminClient = createAdminClient();

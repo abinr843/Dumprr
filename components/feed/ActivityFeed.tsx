@@ -19,8 +19,6 @@ import {
 } from "lucide-react";
 import type { FeedGroup, FeedItem, RecentFeedResponse } from "@/types/feed";
 import { FilePreviewModal } from "@/components/storage/FilePreviewModal";
-import { PostDetailModal } from "@/components/posts/PostDetailModal";
-import type { PostWithAuthor } from "@/types/posts";
 
 function formatBytes(bytes?: number): string {
   if (!bytes) return "0 B";
@@ -44,9 +42,6 @@ function formatItemTime(timestamp: string): string {
 }
 
 function getItemIcon(item: FeedItem) {
-  if (item.type === "post") {
-    return <FileText size={20} className="icon-post" />;
-  }
   const ext = (item.extension || "").toLowerCase();
   if (["jpg", "jpeg", "png", "webp", "gif"].includes(ext)) {
     return <ImageIcon size={20} className="icon-image" />;
@@ -62,7 +57,7 @@ function getItemIcon(item: FeedItem) {
 
 interface ActivityFeedProps {
   isAdmin?: boolean;
-  defaultFilter?: "all" | "posts" | "files";
+  defaultFilter?: "all" | "files";
   title?: string;
   /** Server-hydrated feed data — when provided, skips client fetch on mount */
   initialFeed?: RecentFeedResponse;
@@ -82,9 +77,8 @@ export function ActivityFeed({
   );
   const [loading, setLoading] = useState(!initialFeed);
   const [refreshing, setRefreshing] = useState(false);
-  const [feedFilter, setFeedFilter] = useState<"all" | "posts" | "files">(defaultFilter);
+  const [feedFilter, setFeedFilter] = useState<"all" | "files">(defaultFilter);
   const [previewFileId, setPreviewFileId] = useState<string | null>(null);
-  const [viewPost, setViewPost] = useState<PostWithAuthor | null>(null);
 
   const fetchFeed = useCallback(async (isRefresh = false, signal?: AbortSignal) => {
     if (isRefresh) setRefreshing(true);
@@ -114,30 +108,11 @@ export function ActivityFeed({
     return () => controller.abort();
   }, [fetchFeed, initialFeed]);
 
-  const handlePostClick = async (postId: string) => {
-    try {
-      const res = await fetch(`/api/posts/${postId}`);
-      if (res.ok) {
-        const data = await res.json();
-        setViewPost(data.post);
-      }
-    } catch (e) {
-      console.error("Failed to fetch post details", e);
-    }
-  };
 
   const filteredGroups = useMemo(() => {
     if (!feedData) return [];
-    if (feedFilter === "all") return feedData.groups;
-    return feedData.groups
-      .map((group) => ({
-        ...group,
-        items: group.items.filter((item) =>
-          feedFilter === "posts" ? item.type === "post" : item.type === "file"
-        ),
-      }))
-      .filter((group) => group.items.length > 0);
-  }, [feedData, feedFilter]);
+    return feedData.groups;
+  }, [feedData]);
 
   return (
     <div className="feed-card">
@@ -147,7 +122,7 @@ export function ActivityFeed({
           <span className="feed-live-dot" />
           <div>
             <div className="feed-title">{title}</div>
-            <div className="feed-subtitle">Real-time timeline of announcements and files in your workspace.</div>
+            <div className="feed-subtitle">Real-time timeline of files in your workspace.</div>
           </div>
         </div>
         <a href="/recent" className="feed-view-all">
@@ -159,21 +134,8 @@ export function ActivityFeed({
       <div className="feed-tabs" role="tablist">
         <button
           type="button" role="tab"
-          aria-selected={feedFilter === "all"}
-          className={`feed-tab${feedFilter === "all" ? " feed-tab-active" : ""}`}
-          onClick={() => setFeedFilter("all")}
-        >All</button>
-        <button
-          type="button" role="tab"
-          aria-selected={feedFilter === "posts"}
-          className={`feed-tab${feedFilter === "posts" ? " feed-tab-active" : ""}`}
-          onClick={() => setFeedFilter("posts")}
-        >Announcements</button>
-        <button
-          type="button" role="tab"
-          aria-selected={feedFilter === "files"}
-          className={`feed-tab${feedFilter === "files" ? " feed-tab-active" : ""}`}
-          onClick={() => setFeedFilter("files")}
+          aria-selected={true}
+          className="feed-tab feed-tab-active"
         >Files</button>
         <button
           type="button"
@@ -200,18 +162,14 @@ export function ActivityFeed({
             <Sparkles size={28} />
           </div>
           <h3>
-            {feedFilter === "posts"
-              ? "No announcements yet"
-              : feedFilter === "files"
+            {feedFilter === "files"
               ? "No files yet"
               : "No recent activity"}
           </h3>
           <p>
-            {feedFilter === "posts"
-              ? "Admin messages and announcements will appear here."
-              : feedFilter === "files"
+            {feedFilter === "files"
               ? "Uploaded files will appear here."
-              : "Files uploaded or posts created will appear here in real time."}
+              : "Files uploaded will appear here in real time."}
           </p>
         </div>
       ) : (
@@ -229,11 +187,7 @@ export function ActivityFeed({
                     key={`${item.type}-${item.id}`}
                     className={`feed-item feed-item-${item.type}`}
                     onClick={() => {
-                      if (item.type === "file") {
-                        setPreviewFileId(item.id);
-                      } else {
-                        handlePostClick(item.id);
-                      }
+                      setPreviewFileId(item.id);
                     }}
                   >
                     <div className="item-icon-wrapper">
@@ -246,44 +200,22 @@ export function ActivityFeed({
                       </div>
 
                       <div className="item-meta-row">
-                        {item.type === "file" ? (
+                        <span className="file-badge">
+                          {item.extension?.toUpperCase() || "FILE"}
+                        </span>
+                        <span className="meta-info time-badge">
+                          {formatItemTime(item.timestamp)}
+                        </span>
+                        <span className="meta-separator">•</span>
+                        <span className="meta-info size-badge">
+                          {formatBytes(item.sizeBytes)}
+                        </span>
+                        {item.uploaderName && (
                           <>
-                            <span className="file-badge">
-                              {item.extension?.toUpperCase() || "FILE"}
-                            </span>
-                            <span className="meta-info time-badge">
-                              {formatItemTime(item.timestamp)}
-                            </span>
                             <span className="meta-separator">•</span>
-                            <span className="meta-info size-badge">
-                              {formatBytes(item.sizeBytes)}
+                            <span className="meta-info uploader-text">
+                              by {item.uploaderName}
                             </span>
-                            {item.uploaderName && (
-                              <>
-                                <span className="meta-separator">•</span>
-                                <span className="meta-info uploader-text">
-                                  by {item.uploaderName}
-                                </span>
-                              </>
-                            )}
-                          </>
-                        ) : (
-                          <>
-                            <span className="post-badge">
-                              <span className="badge-glow-dot" />
-                              ANNOUNCEMENT
-                            </span>
-                            <span className="meta-info time-badge">
-                              {formatItemTime(item.timestamp)}
-                            </span>
-                            {item.authorName && (
-                              <>
-                                <span className="meta-separator author-separator">•</span>
-                                <span className="meta-info author-text">
-                                  by {item.authorName}
-                                </span>
-                              </>
-                            )}
                           </>
                         )}
                       </div>
@@ -297,39 +229,24 @@ export function ActivityFeed({
                       className="item-actions"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {item.type === "file" && (
-                        <>
-                          <button
-                            type="button"
-                            className="feed-action-btn"
-                            onClick={() => setPreviewFileId(item.id)}
-                            title="Preview file"
-                            aria-label={`Preview ${item.title}`}
-                          >
-                            <Eye size={16} />
-                          </button>
-                          <a
-                            href={`/api/files/${item.id}/download`}
-                            download={item.title}
-                            className="feed-action-btn primary"
-                            title="Download file"
-                            aria-label={`Download ${item.title}`}
-                          >
-                            <Download size={16} />
-                          </a>
-                        </>
-                      )}
-                      {item.type === "post" && (
-                        <button
-                          type="button"
-                          className="feed-action-btn primary"
-                          onClick={() => handlePostClick(item.id)}
-                          title="Read announcement"
-                          aria-label={`Read ${item.title}`}
-                        >
-                          <ArrowRight size={16} />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="feed-action-btn"
+                        onClick={() => setPreviewFileId(item.id)}
+                        title="Preview file"
+                        aria-label={`Preview ${item.title}`}
+                      >
+                        <Eye size={16} />
+                      </button>
+                      <a
+                        href={`/api/files/${item.id}/download`}
+                        download={item.title}
+                        className="feed-action-btn primary"
+                        title="Download file"
+                        aria-label={`Download ${item.title}`}
+                      >
+                        <Download size={16} />
+                      </a>
                     </div>
                   </div>
                 ))}
@@ -348,14 +265,6 @@ export function ActivityFeed({
         />
       )}
 
-      {viewPost && (
-        <PostDetailModal
-          post={viewPost}
-          onClose={() => setViewPost(null)}
-          isAdmin={isAdmin}
-          onEdit={() => {}}
-        />
-      )}
 
       <style jsx>{`
         /* Feed-card shell styles are in globals.css */

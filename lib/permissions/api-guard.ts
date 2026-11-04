@@ -270,28 +270,6 @@ export async function verifyFileAccess(
   return file || null;
 }
 
-/**
- * IDOR protection: Verify a post is accessible to the caller.
- *
- * - Admin users can access any post regardless of status.
- * - Non-admin users can only access published posts with no deleted_at.
- *
- * Returns the post row on success, or null if access is denied.
- */
-export async function verifyPostAccess(
-  postId: string,
-  userIsAdmin: boolean
-): Promise<any | null> {
-  const adminClient = createAdminClient();
-  let query = adminClient.from("posts").select("*").eq("id", postId);
-
-  if (!userIsAdmin) {
-    query = query.eq("status", "published").is("deleted_at", null);
-  }
-
-  const { data: post } = await query.single();
-  return post || null;
-}
 
 /**
  * IDOR protection: Verify a folder is accessible to the caller.

@@ -15,7 +15,6 @@ import {
 import { logoutAction } from "@/app/actions/auth";
 import { SearchModal } from "@/components/search/SearchModal";
 import { AdminUploadZone } from "@/components/storage/AdminUploadZone";
-import { PostEditorModal } from "@/components/posts/PostEditorModal";
 import { isAdmin } from "@/lib/auth/roles";
 import type { UserRole } from "@/types/database.types";
 
@@ -29,7 +28,6 @@ export function Topbar({ sidebarCollapsed, userEmail, userRole }: TopbarProps) {
   const [showMenu, setShowMenu]         = useState(false);
   const [searchOpen, setSearchOpen]     = useState(false);
   const [uploadOpen, setUploadOpen]     = useState(false);
-  const [postEditorOpen, setPostEditorOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const userIsAdmin = userRole ? isAdmin(userRole as UserRole) : false;
 
@@ -93,7 +91,7 @@ export function Topbar({ sidebarCollapsed, userEmail, userRole }: TopbarProps) {
           >
             <Search size={15} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
             <span style={{ flex: 1, fontSize: "var(--text-sm)", color: "var(--text-muted)", textAlign: "left" }}>
-              Search files, posts, folders...
+              Search files, codes, announcements...
             </span>
             <span style={{
               display: "flex", alignItems: "center", gap: 1,
@@ -165,17 +163,6 @@ export function Topbar({ sidebarCollapsed, userEmail, userRole }: TopbarProps) {
                   </div>
 
                   {userIsAdmin && (
-                    <button
-                      type="button"
-                      className="topbar-dropdown-item"
-                      onClick={() => { setPostEditorOpen(true); setShowMenu(false); }}
-                    >
-                      <FileTextIcon size={15} />
-                      New Post
-                    </button>
-                  )}
-
-                  {userIsAdmin && (
                     <a href="/admin" className="topbar-dropdown-item">
                       <Shield size={15} />
                       Admin Panel
@@ -239,15 +226,6 @@ export function Topbar({ sidebarCollapsed, userEmail, userRole }: TopbarProps) {
             />
           </div>
         </div>
-      )}
-
-      {/* Post editor modal */}
-      {userIsAdmin && postEditorOpen && (
-        <PostEditorModal
-          post={null}
-          onClose={() => setPostEditorOpen(false)}
-          onSaved={() => setPostEditorOpen(false)}
-        />
       )}
     </>
   );

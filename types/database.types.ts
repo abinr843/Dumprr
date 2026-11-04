@@ -7,9 +7,8 @@
  */
 
 export type UserRole = "superadmin" | "admin" | "member" | "viewer";
-export type PostStatus = "draft" | "published" | "archived" | "trash" | "deleted";
 export type ContentStatus = "active" | "trash" | "deleted";
-export type PostType = "article" | "code";
+export type AnnouncementPriority = "info" | "important" | "urgent";
 
 export interface Database {
   public: {
@@ -153,24 +152,17 @@ export interface Database {
         };
         Relationships: [];
       };
-      posts: {
+      codes: {
         Row: {
           id: string;
           author_id: string;
           title: string;
-          slug: string;
-          content: string;
-          excerpt: string;
-          status: PostStatus;
-          featured_image_url: string;
-          tags: string[];
-          post_type: PostType;
-          code_language: string | null;
-          code_filename: string | null;
+          filename: string;
+          language: string;
+          code: string;
+          description: string | null;
+          subject: string;
           is_pinned: boolean;
-          pinned_at: string | null;
-          published_at: string | null;
-          deleted_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -178,92 +170,60 @@ export interface Database {
           id?: string;
           author_id: string;
           title: string;
-          slug: string;
-          content?: string;
-          excerpt?: string;
-          status?: PostStatus;
-          featured_image_url?: string;
-          tags?: string[];
-          post_type?: PostType;
-          code_language?: string | null;
-          code_filename?: string | null;
+          filename: string;
+          language?: string;
+          code: string;
+          description?: string | null;
+          subject?: string;
           is_pinned?: boolean;
-          pinned_at?: string | null;
-          published_at?: string | null;
-          deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           title?: string;
-          slug?: string;
-          content?: string;
-          excerpt?: string;
-          status?: PostStatus;
-          featured_image_url?: string;
-          tags?: string[];
-          post_type?: PostType;
-          code_language?: string | null;
-          code_filename?: string | null;
+          filename?: string;
+          language?: string;
+          code?: string;
+          description?: string | null;
+          subject?: string;
           is_pinned?: boolean;
-          pinned_at?: string | null;
-          published_at?: string | null;
-          deleted_at?: string | null;
           updated_at?: string;
         };
         Relationships: [];
       };
-      post_attachments: {
+      announcements: {
         Row: {
           id: string;
-          post_id: string;
-          file_id: string;
-          display_order: number;
+          author_id: string;
+          title: string;
+          message: string;
+          priority: AnnouncementPriority;
+          is_pinned: boolean;
+          attached_file_id: string | null;
+          expires_at: string | null;
           created_at: string;
+          updated_at: string;
         };
         Insert: {
           id?: string;
-          post_id: string;
-          file_id: string;
-          display_order?: number;
+          author_id: string;
+          title: string;
+          message: string;
+          priority?: AnnouncementPriority;
+          is_pinned?: boolean;
+          attached_file_id?: string | null;
+          expires_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
         Update: {
-          display_order?: number;
-        };
-        Relationships: [];
-      };
-      post_versions: {
-        Row: {
-          id: string;
-          post_id: string;
-          version_number: number;
-          title: string;
-          content: string | null;
-          excerpt: string | null;
-          tags: string[] | null;
-          post_type: string | null;
-          code_language: string | null;
-          code_filename: string | null;
-          author_id: string | null;
-          change_summary: string | null;
-          created_at: string;
-        };
-        Insert: {
-          id?: string;
-          post_id: string;
-          version_number: number;
-          title: string;
-          content?: string | null;
-          excerpt?: string | null;
-          tags?: string[] | null;
-          post_type?: string | null;
-          code_language?: string | null;
-          code_filename?: string | null;
-          author_id?: string | null;
-          change_summary?: string | null;
-        };
-        Update: {
-          change_summary?: string | null;
+          title?: string;
+          message?: string;
+          priority?: AnnouncementPriority;
+          is_pinned?: boolean;
+          attached_file_id?: string | null;
+          expires_at?: string | null;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -271,14 +231,14 @@ export interface Database {
         Row: {
           id: string;
           user_id: string;
-          item_type: "file" | "post";
+          item_type: "file" | "code";
           item_id: string;
           created_at: string;
         };
         Insert: {
           id?: string;
           user_id: string;
-          item_type: "file" | "post";
+          item_type: "file" | "code";
           item_id: string;
         };
         Update: Record<string, never>;
@@ -373,7 +333,7 @@ export interface Database {
     };
     Enums: {
       user_role: UserRole;
-      post_status: PostStatus;
+      announcement_priority: AnnouncementPriority;
       content_status: ContentStatus;
     };
     CompositeTypes: {

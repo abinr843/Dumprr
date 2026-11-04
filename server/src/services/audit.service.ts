@@ -49,25 +49,27 @@ export function redactSensitiveData(
 /**
  * Inserts an audit log entry into public.audit_logs using the service-role client.
  * Non-blocking: errors are caught and logged to console, never thrown to callers.
+ * Accepts a single LogActionInput or an array of LogActionInput.
  */
-export async function logAction(input: LogActionInput): Promise<void> {
+export async function logAction(input: LogActionInput | LogActionInput[]): Promise<void> {
   try {
     const admin = createAdminClient();
-    const metadata = input.metadata
-      ? redactSensitiveData(input.metadata)
-      : {};
+    const inputs = Array.isArray(input) ? input : [input];
+    if (inputs.length === 0) return;
 
-    await admin.from("audit_logs").insert({
-      actor_user_id: input.actor_user_id,
-      action: input.action,
-      target_type: input.target_type,
-      target_id: input.target_id ?? null,
-      target_name: input.target_name ?? null,
-      result: input.result,
-      ip_address: input.ip_address,
-      user_agent: input.user_agent,
-      metadata,
-    });
+    const rows = inputs.map((item) => ({
+      actor_user_id: item.actor_user_id,
+      action: item.action,
+      target_type: item.target_type,
+      target_id: item.target_id ?? null,
+      target_name: item.target_name ?? null,
+      result: item.result,
+      ip_address: item.ip_address,
+      user_agent: item.user_agent,
+      metadata: item.metadata ? redactSensitiveData(item.metadata) : {},
+    }));
+
+    await admin.from("audit_logs").insert(rows);
   } catch (err) {
     // Non-blocking: log to console but never throw
     console.error(

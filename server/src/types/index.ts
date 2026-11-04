@@ -15,6 +15,8 @@ export type PostStatus = "draft" | "published" | "archived";
 export type AuditEntityType =
   | "file"
   | "folder"
+  | "code"
+  | "announcement"
   | "post"
   | "user"
   | "auth"
@@ -77,6 +79,16 @@ export const AUDIT_ACTIONS = {
   API_ERROR: "system.api_error",
   SETTINGS_UPDATED: "system.settings_updated",
   TRASH_CLEANUP_COMPLETED: "system.trash_cleanup_completed",
+
+  // Codes
+  CODE_CREATED: "code.created",
+  CODE_UPDATED: "code.updated",
+  CODE_DELETED: "code.deleted",
+
+  // Announcements
+  ANNOUNCEMENT_CREATED: "announcement.created",
+  ANNOUNCEMENT_UPDATED: "announcement.updated",
+  ANNOUNCEMENT_DELETED: "announcement.deleted",
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS] | string;

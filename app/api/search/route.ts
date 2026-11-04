@@ -20,9 +20,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/search?q=...&type=all|files|posts|folders&limit=20
- * Unified search across files, folders, and posts.
- * Advanced operators (Feature 5): tag:/#, type:, ext:, min-size:, author:
+ * GET /api/search?q=...&type=all|files|codes|announcements|folders&limit=20
+ * Unified search across files, codes, announcements, and folders.
+ * Advanced operators: tag:/#, type:, ext:, min-size:, author:
  */
 export async function GET(req: NextRequest) {
   const ipAddress =
@@ -55,34 +55,33 @@ export async function GET(req: NextRequest) {
 
   const { q: rawQ, type, limit } = parsed.data;
   const ops = parseSearchOperators(rawQ);
-  // If query was only operators (e.g. "tag:docker"), use wildcard text
   const q = ops.text || "";
   const session = await getSession();
-  const userIsAdmin = session?.profile
-    ? isAdmin(session.profile.role as UserRole)
-    : false;
 
   const adminClient = createAdminClient();
   const searchPattern = q ? `%${q}%` : `%`;
 
-  // Operator-driven category narrowing: type:code → posts filtered to code
+  // Operator-driven category narrowing
   const wantFiles =
     (type === "all" || type === "files") &&
     (ops.typeFilter === "all" || ops.typeFilter === "file");
-  const wantPosts =
-    (type === "all" || type === "posts") &&
-    (ops.typeFilter === "all" || ops.typeFilter === "post" || ops.typeFilter === "code");
+  const wantCodes =
+    (type === "all" || type === "codes") &&
+    (ops.typeFilter === "all" || ops.typeFilter === "code");
+  const wantAnnouncements =
+    (type === "all" || type === "announcements") && ops.typeFilter === "all";
   const wantFolders =
     (type === "all" || type === "folders") && ops.typeFilter === "all";
 
   const results: SearchResults = {
     files: [],
-    posts: [],
+    codes: [],
+    announcements: [],
     folders: [],
   };
 
   try {
-    // Search files
+    // 1. Search files
     if (wantFiles) {
       let fileQuery = adminClient
         .from("files")
@@ -123,105 +122,74 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Search posts (incl. code posts + tags)
-    if (wantPosts) {
-      let postQuery = adminClient
-        .from("posts")
-        .select(
-          "id, title, slug, excerpt, content, tags, status, published_at, created_at, updated_at, post_type, code_language"
-        )
-        .is("deleted_at", null)
+    // 2. Search codes
+    if (wantCodes) {
+      let codeQuery = adminClient
+        .from("codes")
+        .select("id, title, filename, language, subject, description, is_pinned, created_at, updated_at")
+        .order("is_pinned", { ascending: false })
         .order("created_at", { ascending: false })
         .limit(limit);
 
       if (q) {
-        postQuery = postQuery.or(
-          `title.ilike.${searchPattern},slug.ilike.${searchPattern},excerpt.ilike.${searchPattern},content.ilike.${searchPattern}`
+        codeQuery = codeQuery.or(
+          `title.ilike.${searchPattern},filename.ilike.${searchPattern},subject.ilike.${searchPattern},language.ilike.${searchPattern},description.ilike.${searchPattern}`
         );
       }
-      if (ops.tags.length > 0) {
-        // Require ALL requested tags (overlap → then client-filter for containment)
-        try {
-          postQuery = postQuery.overlaps("tags", ops.tags);
-        } catch {
-          /* older schema without tags overlap support */
-        }
-      }
-      // type:code narrows to code posts (best-effort pre-migration)
-      if (ops.typeFilter === "code") {
-        try {
-          postQuery = postQuery.eq("post_type" as never, "code" as never);
-        } catch {
-          /* ignore */
-        }
-      }
       if (ops.ext) {
-        try {
-          postQuery = postQuery.eq("code_language" as never, ops.ext as never);
-        } catch {
-          /* ignore */
-        }
+        codeQuery = codeQuery.ilike("filename", `%.${ops.ext}`);
       }
 
-      if (!userIsAdmin) {
-        postQuery = postQuery.eq("status", "published");
-      }
-
-      const { data: posts } = await postQuery;
-      let filtered = posts || [];
-      // Enforce ALL-tags containment client-side (overlaps is ANY)
-      if (ops.tags.length > 0) {
-        filtered = filtered.filter((p: { tags?: string[] | null }) => {
-          const pt = ((p.tags || []) as string[]).map((t) => String(t).toLowerCase());
-          return ops.tags.every((t) => pt.includes(t));
-        });
-      }
-      // Author filter needs profile join — resolve matching author ids first
-      if (ops.author) {
-        try {
-          const { data: profiles } = await adminClient
-            .from("profiles")
-            .select("id, username")
-            .ilike("username", `%${ops.author}%`)
-            .limit(20);
-          const ids = new Set((profiles || []).map((p) => p.id));
-          // Re-fetch author ids for these posts
-          const { data: withAuthors } = await adminClient
-            .from("posts")
-            .select("id, author_id")
-            .in(
-              "id",
-              filtered.map((p: { id: string }) => p.id)
-            );
-          const authorOf = new Map(
-            ((withAuthors || []) as { id: string; author_id: string }[]).map((r) => [r.id, r.author_id])
-          );
-          filtered = filtered.filter((p: { id: string }) => ids.has(authorOf.get(p.id) || ""));
-        } catch {
-          /* best-effort */
-        }
-      }
-      results.posts = filtered.map(
-        (p): SearchResultItem => ({
-          id: p.id,
-          type: "post",
-          title: p.title,
-          description: p.excerpt || undefined,
-          slug: p.slug,
-          status: p.status,
-          publishedAt: p.published_at || undefined,
-          createdAt: p.created_at,
-          updatedAt: p.updated_at,
-          tags: (p as { tags?: string[] }).tags || [],
-          postType: (p as { post_type?: string }).post_type,
-          codeLanguage: (p as { code_language?: string | null }).code_language ?? null,
-          snippet:
-            buildSnippet(p.excerpt || p.content, q) || undefined,
+      const { data: codes } = await codeQuery;
+      results.codes = (codes || []).map(
+        (c): SearchResultItem => ({
+          id: c.id,
+          type: "code",
+          title: c.title,
+          filename: c.filename,
+          language: c.language,
+          subject: c.subject,
+          description: c.description || undefined,
+          snippet: c.description || c.filename,
+          createdAt: c.created_at,
+          updatedAt: c.updated_at,
         })
       );
     }
 
-    // Search folders
+    // 3. Search announcements
+    if (wantAnnouncements) {
+      const nowIso = new Date().toISOString();
+      let annQuery = adminClient
+        .from("announcements")
+        .select("id, title, message, priority, is_pinned, attached_file_id, created_at, updated_at")
+        .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+        .order("is_pinned", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+      if (q) {
+        annQuery = annQuery.or(`title.ilike.${searchPattern},message.ilike.${searchPattern}`);
+      }
+
+      const { data: announcements } = await annQuery;
+      results.announcements = (announcements || []).map(
+        (a): SearchResultItem => ({
+          id: a.id,
+          type: "announcement",
+          title: a.title,
+          message: a.message,
+          priority: a.priority,
+          attachedFileId: a.attached_file_id,
+          description: a.message,
+          snippet: buildSnippet(a.message, q),
+          createdAt: a.created_at,
+          updatedAt: a.updated_at,
+        })
+      );
+    }
+
+    // 4. Search folders
     if (wantFolders) {
       let folderQuery = adminClient
         .from("folders")
@@ -250,7 +218,10 @@ export async function GET(req: NextRequest) {
     }
 
     const totalCount =
-      results.files.length + results.posts.length + results.folders.length;
+      results.files.length +
+      results.codes.length +
+      results.announcements.length +
+      results.folders.length;
 
     return ok({
       query: rawQ,

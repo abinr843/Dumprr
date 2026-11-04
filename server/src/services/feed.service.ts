@@ -9,7 +9,7 @@ import { createAdminClient } from "../config/supabase.js";
 
 interface FeedItem {
   id: string;
-  type: "file" | "post";
+  type: "file";
   title: string;
   subtitle?: string;
   timestamp: string;
@@ -48,7 +48,7 @@ function getDateLabel(dateStr: string): string {
 }
 
 /**
- * Fetches recent files and posts, merges them into a grouped feed.
+ * Fetches recent files and groups them into a feed.
  */
 export async function getRecentFeed(options: {
   limit?: number;
@@ -56,23 +56,13 @@ export async function getRecentFeed(options: {
   const limit = options.limit || 10;
   const admin = createAdminClient();
 
-  // Fetch recent active files and published posts in parallel
-  const [filesResult, postsResult] = await Promise.all([
-    admin
-      .from("files")
-      .select("id, display_name, original_name, extension, size_bytes, mime_type, created_at")
-      .eq("status", "active")
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .limit(limit),
-    admin
-      .from("posts")
-      .select("id, title, slug, status, published_at, created_at")
-      .eq("status", "published")
-      .is("deleted_at", null)
-      .order("published_at", { ascending: false })
-      .limit(limit),
-  ]);
+  const filesResult = await admin
+    .from("files")
+    .select("id, display_name, original_name, extension, size_bytes, mime_type, created_at")
+    .eq("status", "active")
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(limit);
 
   const feedItems: FeedItem[] = [];
 
@@ -93,28 +83,6 @@ export async function getRecentFeed(options: {
       });
     }
   }
-
-  // Map posts to feed items
-  if (postsResult.data) {
-    for (const post of postsResult.data) {
-      feedItems.push({
-        id: post.id,
-        type: "post",
-        title: post.title || "Untitled Post",
-        subtitle: post.slug || undefined,
-        timestamp: post.published_at || post.created_at,
-        metadata: {
-          slug: post.slug,
-          status: post.status,
-        },
-      });
-    }
-  }
-
-  // Sort by timestamp descending
-  feedItems.sort(
-    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-  );
 
   // Trim to limit
   const trimmed = feedItems.slice(0, limit);

@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Bookmark, BookmarkCheck, Loader2 } from "lucide-react";
 
 interface BookmarkButtonProps {
-  itemType: "file" | "post";
+  itemType: "file" | "code";
   itemId: string;
   size?: number;
   showLabel?: boolean;

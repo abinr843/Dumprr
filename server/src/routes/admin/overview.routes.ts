@@ -24,9 +24,10 @@ router.get(
       usersResult,
       filesResult,
       recentFilesResult,
-      postsResult,
       auditResult,
       storageResult,
+      codesResult,
+      announcementsResult,
     ] = await Promise.all([
       // Total user count
       admin.auth.admin.listUsers({ perPage: 1000 }),
@@ -40,12 +41,6 @@ router.get(
         .from("files")
         .select("id", { count: "exact", head: true })
         .gte("created_at", yesterdayISO),
-      // Total published posts
-      admin
-        .from("posts")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "published")
-        .is("deleted_at", null),
       // Recent audit events (last 10)
       admin
         .from("audit_logs")
@@ -54,21 +49,27 @@ router.get(
         .limit(10),
       // Total storage used
       admin.rpc("get_total_storage_used"),
+      // Total codes
+      admin.from("codes").select("id", { count: "exact", head: true }),
+      // Total announcements
+      admin.from("announcements").select("id", { count: "exact", head: true }),
     ]);
 
     const totalUsers = usersResult.data?.users?.length ?? 0;
     const totalFiles = filesResult.count ?? 0;
     const recentUploads = recentFilesResult.count ?? 0;
-    const totalPosts = postsResult.count ?? 0;
     const recentEvents = auditResult.data || [];
     const storageUsedBytes =
       typeof storageResult.data === "number" ? storageResult.data : 0;
+    const totalCodes = codesResult.count ?? 0;
+    const totalAnnouncements = announcementsResult.count ?? 0;
 
     res.json({
       totalUsers,
       totalFiles,
+      totalCodes,
+      totalAnnouncements,
       recentUploads,
-      totalPosts,
       storageUsedBytes,
       storageCapBytes: 8 * 1024 * 1024 * 1024, // 8GB
       recentEvents,

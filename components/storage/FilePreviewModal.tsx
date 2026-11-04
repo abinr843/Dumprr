@@ -4,8 +4,6 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   X,
   Download,
-  ExternalLink,
-  FileText,
   Image as ImageIcon,
   File as FileIcon,
   Loader2,
@@ -14,6 +12,7 @@ import {
   Video,
   Archive,
   FileSpreadsheet,
+  FileText,
 } from "lucide-react";
 import { CodePreview } from "./CodePreview";
 import { MediaPreview } from "./MediaPreview";
@@ -39,12 +38,6 @@ interface PreviewData {
 interface FilePreviewModalProps {
   fileId: string;
   onClose: () => void;
-}
-
-interface RelatedPost {
-  id: string;
-  title: string;
-  slug?: string;
 }
 
 function formatBytes(bytes: number, decimals = 1): string {
@@ -92,8 +85,6 @@ export function FilePreviewModal({ fileId, onClose }: FilePreviewModalProps) {
   const [data, setData] = useState<PreviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [related, setRelated] = useState<RelatedPost[]>([]);
-  const [showRelated, setShowRelated] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -117,18 +108,6 @@ export function FilePreviewModal({ fileId, onClose }: FilePreviewModalProps) {
         } catch {
           /* private mode */
         }
-        // Related posts (Feature 9) — best effort
-        fetch(`/api/files/${fileId}/related`)
-          .then((r) => (r.ok ? r.json() : null))
-          .then((rel) => {
-            if (!cancelled && rel) {
-              setRelated([
-                ...((rel.mentioningPosts || []) as RelatedPost[]),
-                ...((rel.tagRelatedPosts || []) as RelatedPost[]),
-              ]);
-            }
-          })
-          .catch(() => {});
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "Preview unavailable");
       } finally {
@@ -222,22 +201,11 @@ export function FilePreviewModal({ fileId, onClose }: FilePreviewModalProps) {
               {data?.sizeBytes != null && (
                 <span className="preview-meta">
                   {data.extension?.toUpperCase()} · {formatBytes(data.sizeBytes)} · {kind}
-                  {related.length > 0 && ` · 📄 ${related.length} related`}
                 </span>
               )}
             </div>
           </div>
           <div className="preview-actions">
-            {related.length > 0 && (
-              <button
-                className="preview-btn"
-                onClick={() => setShowRelated((s) => !s)}
-                title="Mentioned in posts"
-              >
-                <FileText size={16} />
-                <span>Posts ({related.length})</span>
-              </button>
-            )}
             {data?.previewable && data.previewUrl && kind !== "archive" && (
               <button
                 className="preview-btn"
@@ -256,17 +224,6 @@ export function FilePreviewModal({ fileId, onClose }: FilePreviewModalProps) {
             </button>
           </div>
         </div>
-
-        {showRelated && related.length > 0 && (
-          <div className="preview-related">
-            <span className="related-label">Mentioned in Posts:</span>
-            {related.slice(0, 6).map((p) => (
-              <a key={p.id} className="related-chip" href={`/posts?post=${p.id}`} title={p.title}>
-                <ExternalLink size={11} /> {p.title.slice(0, 40)}
-              </a>
-            ))}
-          </div>
-        )}
 
         {/* Content */}
         <div className="preview-content">

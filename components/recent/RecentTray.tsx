@@ -6,12 +6,11 @@ import { getRecentItems, clearRecentItems, type RecentItem } from "@/lib/client/
 
 interface RecentTrayProps {
   onSelectFile?: (id: string) => void;
-  onSelectPost?: (id: string) => void;
   title?: string;
 }
 
 /** "Jump Back In" quick-access tray from localStorage (Feature 8). */
-export function RecentTray({ onSelectFile, onSelectPost, title = "Jump Back In" }: RecentTrayProps) {
+export function RecentTray({ onSelectFile, title = "Jump Back In" }: RecentTrayProps) {
   const [items, setItems] = useState<RecentItem[]>([]);
 
   useEffect(() => {
@@ -43,12 +42,9 @@ export function RecentTray({ onSelectFile, onSelectPost, title = "Jump Back In" 
             type="button"
             className="recent-chip"
             title={item.title}
-            onClick={() => {
-              if (item.type === "file") onSelectFile?.(item.id);
-              else onSelectPost?.(item.id);
-            }}
+            onClick={() => onSelectFile?.(item.id)}
           >
-            {item.type === "file" ? <FileIcon size={13} /> : <FileText size={13} />}
+            <FileIcon size={13} />
             <span className="recent-title">{item.title}</span>
             {item.extension && <span className="recent-ext">{item.extension.toUpperCase()}</span>}
           </button>

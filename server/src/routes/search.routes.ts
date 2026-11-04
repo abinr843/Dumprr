@@ -32,10 +32,11 @@ router.get(
     const userIsAdmin = req.user ? isAdmin(req.user.role) : false;
     const admin = createAdminClient();
 
-    const results: { files: any[]; folders: any[]; posts: any[] } = {
+    const results: { files: any[]; codes: any[]; announcements: any[]; folders: any[] } = {
       files: [],
+      codes: [],
+      announcements: [],
       folders: [],
-      posts: [],
     };
 
     try {
@@ -61,6 +62,36 @@ router.get(
         results.files = files || [];
       }
 
+      // Search codes
+      if (type === "all" || type === "codes") {
+        const { data: codes } = await admin
+          .from("codes")
+          .select("id, title, filename, language, subject, description, is_pinned, created_at")
+          .or(
+            `title.ilike.${searchPattern},filename.ilike.${searchPattern},subject.ilike.${searchPattern},description.ilike.${searchPattern}`
+          )
+          .order("is_pinned", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(limit);
+
+        results.codes = codes || [];
+      }
+
+      // Search announcements
+      if (type === "all" || type === "announcements") {
+        const nowIso = new Date().toISOString();
+        const { data: announcements } = await admin
+          .from("announcements")
+          .select("id, title, message, priority, is_pinned, attached_file_id, created_at")
+          .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+          .or(`title.ilike.${searchPattern},message.ilike.${searchPattern}`)
+          .order("is_pinned", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(limit);
+
+        results.announcements = announcements || [];
+      }
+
       // Search folders
       if (type === "all" || type === "folders") {
         let folderQuery = admin
@@ -79,26 +110,11 @@ router.get(
         results.folders = folders || [];
       }
 
-      // Search posts
-      if (type === "all" || type === "posts") {
-        let postQuery = admin
-          .from("posts")
-          .select("id, title, slug, status, excerpt, published_at, created_at")
-          .or(`title.ilike.${searchPattern},content.ilike.${searchPattern}`);
-
-        if (!userIsAdmin) {
-          postQuery = postQuery.eq("status", "published").is("deleted_at", null);
-        }
-
-        const { data: posts } = await postQuery
-          .order("created_at", { ascending: false })
-          .limit(limit);
-
-        results.posts = posts || [];
-      }
-
       const totalResults =
-        results.files.length + results.folders.length + results.posts.length;
+        results.files.length +
+        results.codes.length +
+        results.announcements.length +
+        results.folders.length;
 
       res.json({
         query: q,

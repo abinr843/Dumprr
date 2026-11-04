@@ -35,7 +35,8 @@ export default async function AdminDashboardPage() {
     usersRes,
     filesRes,
     storageRes,
-    postsRes,
+    codesRes,
+    announcementsRes,
     uploadsRes,
     downloadsRes,
     failedRes,
@@ -44,11 +45,12 @@ export default async function AdminDashboardPage() {
     admin.from("profiles").select("id", { count: "exact", head: true }),
     admin.from("files").select("id", { count: "exact", head: true }).eq("status", "active").is("deleted_at", null),
     admin.from("files").select("size_bytes").eq("status", "active").is("deleted_at", null),
-    admin.from("posts").select("id", { count: "exact", head: true }).eq("status", "published").is("deleted_at", null),
+    admin.from("codes").select("id", { count: "exact", head: true }),
+    admin.from("announcements").select("id", { count: "exact", head: true }),
     admin.from("files").select("id", { count: "exact", head: true }).gte("created_at", since24h).is("deleted_at", null),
     admin.from("audit_logs").select("id", { count: "exact", head: true }).in("action", ["file.download", "file.downloaded"]).gte("created_at", since24h),
     admin.from("audit_logs").select("id", { count: "exact", head: true }).or("action.like.security.%,metadata->>result.eq.FAILED").gte("created_at", since24h),
-    admin.from("audit_logs").select("id,action,entity_type,actor_id,ip_address,metadata,created_at").or("action.like.security.%,action.like.file.%,action.like.post.%,action.like.folder.%").order("created_at", { ascending: false }).limit(5),
+    admin.from("audit_logs").select("id,action,entity_type,actor_id,ip_address,metadata,created_at").or("action.like.security.%,action.like.file.%,action.like.code.%,action.like.announcement.%,action.like.folder.%").order("created_at", { ascending: false }).limit(5),
   ]);
 
   const userCount = usersRes.status === "fulfilled" ? (usersRes.value.count ?? 0) : 0;
@@ -57,7 +59,8 @@ export default async function AdminDashboardPage() {
   if (storageRes.status === "fulfilled" && storageRes.value.data) {
     storageUsed = storageRes.value.data.reduce((s: number, f: { size_bytes: number | null }) => s + (f.size_bytes || 0), 0);
   }
-  const postsCount = postsRes.status === "fulfilled" ? (postsRes.value.count ?? 0) : 0;
+  const codesCount = codesRes.status === "fulfilled" ? (codesRes.value.count ?? 0) : 0;
+  const announcementsCount = announcementsRes.status === "fulfilled" ? (announcementsRes.value.count ?? 0) : 0;
   const uploadsToday = uploadsRes.status === "fulfilled" ? (uploadsRes.value.count ?? 0) : 0;
   const downloadsToday = downloadsRes.status === "fulfilled" ? (downloadsRes.value.count ?? 0) : 0;
   const failedToday = failedRes.status === "fulfilled" ? (failedRes.value.count ?? 0) : 0;
@@ -66,7 +69,8 @@ export default async function AdminDashboardPage() {
   const initialStats = {
     users: { count: userCount, max: MAX_USERS },
     files: { count: filesCount },
-    posts: { count: postsCount },
+    codes: { count: codesCount },
+    announcements: { count: announcementsCount },
     storage: {
       usedBytes: storageUsed,
       totalBytes: QUOTA_BYTES,

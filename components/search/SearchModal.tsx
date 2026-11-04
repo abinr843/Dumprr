@@ -17,15 +17,15 @@ import {
   Eye,
   Code,
   Tag,
+  Code2,
+  Megaphone,
 } from "lucide-react";
 import type { SearchCategory, SearchResultItem, SearchApiResponse } from "@/types/search";
 import { FilePreviewModal } from "@/components/storage/FilePreviewModal";
-import { PostDetailModal } from "@/components/posts/PostDetailModal";
 import { BookmarkButton } from "@/components/bookmarks/BookmarkButton";
 import { RecentTray } from "@/components/recent/RecentTray";
 import { apiFetch } from "@/lib/client/api";
 import { toast } from "@/components/ui/Toast";
-import type { PostWithAuthor } from "@/types/posts";
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -45,8 +45,11 @@ function getItemIcon(item: SearchResultItem) {
   if (item.type === "folder") {
     return <Folder size={18} className="icon-folder" />;
   }
-  if (item.type === "post") {
-    return <FileText size={18} className="icon-post" />;
+  if (item.type === "code") {
+    return <Code2 size={18} style={{ color: "#34d399" }} />;
+  }
+  if (item.type === "announcement") {
+    return <Megaphone size={18} style={{ color: "#fbbf24" }} />;
   }
   const ext = (item.extension || "").toLowerCase();
   if (["jpg", "jpeg", "png", "webp", "gif"].includes(ext)) {
@@ -69,7 +72,6 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [previewFileId, setPreviewFileId] = useState<string | null>(null);
-  const [viewPost, setViewPost] = useState<PostWithAuthor | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -93,14 +95,10 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
           setPreviewFileId(null);
           return;
         }
-        if (viewPost) {
-          setViewPost(null);
-          return;
-        }
         onClose();
       }
     },
-    [onClose, previewFileId, viewPost]
+    [onClose, previewFileId]
   );
 
   useEffect(() => {
@@ -145,15 +143,12 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
       onClose();
     } else if (item.type === "file") {
       setPreviewFileId(item.id);
-    } else if (item.type === "post") {
-      try {
-        const data = await apiFetch<{ post: PostWithAuthor }>(`/api/posts/${item.id}`);
-        if (data.post) setViewPost(data.post);
-      } catch (e) {
-        toast.error("Couldn't open that post", {
-          description: e instanceof Error ? e.message : undefined,
-        });
-      }
+    } else if (item.type === "code") {
+      router.push(`/codes#code-${item.id}`);
+      onClose();
+    } else if (item.type === "announcement") {
+      router.push(`/announcements#announcement-${item.id}`);
+      onClose();
     }
   };
 
@@ -162,7 +157,8 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
   const allItems: SearchResultItem[] = results
     ? [
         ...(results.results.files || []),
-        ...(results.results.posts || []),
+        ...(results.results.codes || []),
+        ...(results.results.announcements || []),
         ...(results.results.folders || []),
       ]
     : [];
@@ -178,7 +174,7 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
             ref={inputRef}
             type="text"
             className="search-input"
-            placeholder="Search files, posts, folders…"
+            placeholder="Search files, codes, announcements, folders…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -199,7 +195,7 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
 
         {/* Categories Bar */}
         <div className="category-bar">
-          {(["all", "files", "posts", "folders"] as SearchCategory[]).map((cat) => (
+          {(["all", "files", "codes", "announcements", "folders"] as SearchCategory[]).map((cat) => (
             <button
               key={cat}
               type="button"
@@ -210,10 +206,12 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
               {results && cat !== "all" && (
                 <span className="count-tag">
                   {cat === "files"
-                    ? results.results.files.length
-                    : cat === "posts"
-                    ? results.results.posts.length
-                    : results.results.folders.length}
+                    ? results.results.files?.length || 0
+                    : cat === "codes"
+                    ? results.results.codes?.length || 0
+                    : cat === "announcements"
+                    ? results.results.announcements?.length || 0
+                    : results.results.folders?.length || 0}
                 </span>
               )}
             </button>
@@ -227,7 +225,7 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
               <Search size={32} strokeWidth={1.3} className="placeholder-icon" />
               <p>Type to search across documents, files, and announcements</p>
               <div className="quick-hints">
-                <span>Tip: Search by filename, extension, post content, or folder</span>
+                <span>Tip: Search by filename, extension, or folder</span>
               </div>
               <div className="operator-hints">
                 <span className="op"><Tag size={11} /> tag:security, #v1.2</span>
@@ -239,17 +237,6 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
               <div className="recent-wrap">
                 <RecentTray
                   onSelectFile={(id) => setPreviewFileId(id)}
-                  onSelectPost={async (id) => {
-                    try {
-                      const res = await fetch(`/api/posts/${id}`);
-                      if (res.ok) {
-                        const data = await res.json();
-                        setViewPost(data.post);
-                      }
-                    } catch {
-                      /* noop */
-                    }
-                  }}
                 />
               </div>
             </div>
@@ -344,12 +331,12 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
                 </div>
               )}
 
-              {results?.results.posts && results.results.posts.length > 0 && (
+              {results?.results.codes && results.results.codes.length > 0 && (
                 <div className="result-section">
                   <div className="result-section-title">
-                    <FileText size={14} /> Posts ({results.results.posts.length})
+                    <Code2 size={14} /> Lab Codes ({results.results.codes.length})
                   </div>
-                  {results.results.posts.map((item) => (
+                  {results.results.codes.map((item) => (
                     <div
                       key={item.id}
                       className="result-row"
@@ -357,31 +344,59 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
                     >
                       <div className="result-icon-box">{getItemIcon(item)}</div>
                       <div className="result-info">
-                        <span className="result-title">
-                          {item.title}
-                          {item.postType === "code" && <span className="code-mini">{"</>"} CODE</span>}
-                          {item.codeLanguage && <span className="lang-mini">{item.codeLanguage}</span>}
-                        </span>
-                        {item.description && (
-                          <span className="result-sub excerpt">
-                            {item.description}
+                        <span className="result-title">{item.title}</span>
+                        <div className="result-tags">
+                          <span className="type-badge" style={{ background: "rgba(16,185,129,0.12)", color: "#34d399" }}>
+                            {item.language?.toUpperCase() || "CODE"}
                           </span>
-                        )}
-                        {item.snippet && item.snippet !== item.description && (
-                          <span className="result-sub snippet">{item.snippet}</span>
-                        )}
-                        {item.tags && item.tags.length > 0 && (
-                          <span className="result-tags-row">
-                            {item.tags.slice(0, 4).map((t) => (
-                              <span key={t} className="tag-mini">#{t}</span>
-                            ))}
-                          </span>
-                        )}
+                          {item.subject && (
+                            <span className="size-badge">
+                              {item.subject}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <span className="post-status-pill">{item.status || "post"}</span>
-                      <span onClick={(e) => e.stopPropagation()}>
-                        <BookmarkButton itemType="post" itemId={item.id} />
-                      </span>
+                      <div className="result-quick-actions" onClick={(e) => e.stopPropagation()}>
+                        <span onClick={(e) => e.stopPropagation()}>
+                          <BookmarkButton itemType="code" itemId={item.id} />
+                        </span>
+                        <button
+                          type="button"
+                          className="quick-action-btn primary"
+                          title="View Code"
+                          onClick={() => handleSelect(item)}
+                        >
+                          <ArrowRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {results?.results.announcements && results.results.announcements.length > 0 && (
+                <div className="result-section">
+                  <div className="result-section-title">
+                    <Megaphone size={14} /> Announcements ({results.results.announcements.length})
+                  </div>
+                  {results.results.announcements.map((item) => (
+                    <div
+                      key={item.id}
+                      className="result-row"
+                      onClick={() => handleSelect(item)}
+                    >
+                      <div className="result-icon-box">{getItemIcon(item)}</div>
+                      <div className="result-info">
+                        <span className="result-title">{item.title}</span>
+                        <div className="result-tags">
+                          <span className="type-badge" style={{
+                            background: item.priority === "urgent" ? "rgba(239,68,68,0.12)" : item.priority === "important" ? "rgba(245,158,11,0.12)" : "rgba(59,130,246,0.12)",
+                            color: item.priority === "urgent" ? "var(--color-danger)" : item.priority === "important" ? "#f59e0b" : "#60a5fa"
+                          }}>
+                            {item.priority?.toUpperCase() || "INFO"}
+                          </span>
+                        </div>
+                      </div>
                       <ArrowRight size={15} className="result-arrow" />
                     </div>
                   ))}
@@ -414,14 +429,7 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
         />
       )}
 
-      {viewPost && (
-        <PostDetailModal
-          post={viewPost}
-          onClose={() => setViewPost(null)}
-          isAdmin={isAdmin}
-          onEdit={() => {}}
-        />
-      )}
+      
 
       <style jsx>{`
         .search-backdrop {
@@ -661,7 +669,7 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
           flex-shrink: 0;
         }
         .icon-folder { color: #f59e0b; }
-        .icon-post { color: #8b5cf6; }
+        
         .icon-image { color: #ec4899; }
         .icon-sheet { color: #10b981; }
         .icon-slides { color: #f59e0b; }
@@ -704,14 +712,7 @@ export function SearchModal({ isOpen, onClose, isAdmin = false }: SearchModalPro
           font-weight: 700;
           color: var(--color-primary);
         }
-        .post-status-pill {
-          font-size: 10px;
-          text-transform: uppercase;
-          background: var(--bg-input);
-          padding: 1px 6px;
-          border-radius: var(--radius-full, 9999px);
-          color: var(--text-muted);
-        }
+        
         .result-quick-actions {
           display: flex;
           align-items: center;

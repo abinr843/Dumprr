@@ -18,6 +18,8 @@ import {
   Users,
   ShieldCheck,
   Database,
+  Code2,
+  Megaphone,
 } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 
@@ -39,7 +41,8 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
 const GUEST_NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Home", icon: LayoutDashboard },
   { href: "/files", label: "Files", icon: FolderOpen },
-  { href: "/posts", label: "Posts", icon: FileText },
+  { href: "/codes", label: "Codes", icon: Code2 },
+  { href: "/announcements", label: "Announcements", icon: Megaphone },
 ];
 
 /** Extra items only shown when the user is signed in */

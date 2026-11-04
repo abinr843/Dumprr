@@ -75,6 +75,13 @@ export function sanitizePostContent(content: string): string {
   // Remove null bytes
   cleaned = cleaned.replace(/\0/g, "");
 
+  // Preserve code fences: extract them, sanitize the rest, re-insert
+  const codeFences: string[] = [];
+  cleaned = cleaned.replace(/```[\s\S]*?```/g, (match) => {
+    codeFences.push(match);
+    return `__CODE_FENCE_${codeFences.length - 1}__`;
+  });
+
   // Remove HTML comments
   cleaned = cleaned.replace(/<!--[\s\S]*?-->/g, "");
 
@@ -127,7 +134,29 @@ export function sanitizePostContent(content: string): string {
     ""
   );
 
+  // Re-insert code fences
+  cleaned = cleaned.replace(/__CODE_FENCE_(\d+)__/g, (_match, idx) => {
+    return codeFences[parseInt(idx, 10)];
+  });
+
   return cleaned.trim();
+}
+
+/**
+ * Sanitize code-type post content safely.
+ *
+ * For posts where post_type === 'code', we only strip null bytes
+ * and control characters. The content is rendered inside a <pre><code>
+ * block via CodeSnippetViewer with proper HTML escaping, so HTML tags
+ * within the code are safe and must be preserved.
+ */
+export function sanitizeCodeContent(content: string): string {
+  let cleaned = content;
+  // Remove null bytes
+  cleaned = cleaned.replace(/\0/g, "");
+  // Remove control characters except \n \r \t
+  cleaned = cleaned.replace(/[\x01-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "");
+  return cleaned;
 }
 
 /**
