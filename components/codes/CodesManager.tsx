@@ -2,14 +2,14 @@
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
-  Code2,
   Search,
   Plus,
   Filter,
   FileCode,
-  Sparkles,
   Terminal,
   RefreshCw,
+  ChevronsUpDown,
+  ChevronsDownUp,
 } from "lucide-react";
 import gsap from "gsap";
 import type { CodeItem } from "@/types/code";
@@ -41,8 +41,9 @@ export function CodesManager({ initialCodes, isAdmin }: CodesManagerProps) {
   const [selectedLang, setSelectedLang] = useState("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCode, setEditingCode] = useState<CodeItem | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
 
-  const feedRef = useRef<HTMLDivElement>(null);
+  const feedRef = useRef<HTMLElement>(null);
 
   // Extract unique subjects from codes
   const uniqueSubjects = useMemo(() => {
@@ -92,11 +93,45 @@ export function CodesManager({ initialCodes, isAdmin }: CodesManagerProps) {
     if (cards.length > 0) {
       gsap.fromTo(
         cards,
-        { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.35, stagger: 0.05, ease: "power2.out" }
+        { opacity: 0, y: 12 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.3,
+          stagger: 0.04,
+          ease: "power2.out",
+          clearProps: "transform,opacity",
+        }
       );
     }
   }, [selectedLang, selectedSubject, searchQuery]);
+
+  const allExpanded =
+    filteredCodes.length > 0 && filteredCodes.every((item) => expandedIds.has(item.id));
+
+  const handleToggleCard = (id: string, nextOpen: boolean) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (nextOpen) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  };
+
+  const handleToggleAll = () => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (allExpanded) {
+        filteredCodes.forEach((item) => next.delete(item.id));
+      } else {
+        filteredCodes.forEach((item) => next.add(item.id));
+      }
+      return next;
+    });
+  };
 
   const handleCreateSuccess = (newCode: CodeItem) => {
     setCodes((prev) => {
@@ -138,7 +173,7 @@ export function CodesManager({ initialCodes, isAdmin }: CodesManagerProps) {
           </div>
           <h1 className="page-title">Code Repository</h1>
           <p className="page-subtitle">
-            100% full-visibility programming lab codes, scripts, and algorithms. Zero truncation with 1-click downloads.
+            Clean dropdown archive for programming lab codes, scripts, and algorithms — 1-click copy anytime, click any heading to inspect full source.
           </p>
         </div>
 
@@ -166,6 +201,7 @@ export function CodesManager({ initialCodes, isAdmin }: CodesManagerProps) {
             <input
               type="text"
               placeholder="Search programs by title, filename, code, or topic..."
+              aria-label="Search programs"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="search-input"
@@ -189,6 +225,7 @@ export function CodesManager({ initialCodes, isAdmin }: CodesManagerProps) {
               value={selectedLang}
               onChange={(e) => setSelectedLang(e.target.value)}
               className="lang-select"
+              aria-label="Filter by programming language"
             >
               {LANGUAGES.map((l) => (
                 <option key={l.value} value={l.value}>
@@ -221,8 +258,30 @@ export function CodesManager({ initialCodes, isAdmin }: CodesManagerProps) {
         </div>
       </div>
 
+      {/* ── Feed Status & Expand/Collapse All Bar ── */}
+      {filteredCodes.length > 0 && (
+        <div className="feed-bar">
+          <div className="feed-summary">
+            <span className="feed-count">
+              {filteredCodes.length} {filteredCodes.length === 1 ? "snippet" : "snippets"}
+            </span>
+            <span className="feed-hint">Click any heading to expand code</span>
+          </div>
+
+          <button
+            type="button"
+            className="toggle-all-btn"
+            aria-expanded={allExpanded}
+            onClick={handleToggleAll}
+          >
+            {allExpanded ? <ChevronsDownUp size={14} /> : <ChevronsUpDown size={14} />}
+            <span>{allExpanded ? "Collapse All" : "Expand All"}</span>
+          </button>
+        </div>
+      )}
+
       {/* ── Code Snippets List ── */}
-      <div ref={feedRef} className="codes-feed">
+      <section ref={feedRef} className="codes-feed" aria-label="Code snippets">
         {filteredCodes.length === 0 ? (
           <div className="empty-state">
             <div className="empty-icon-box">
@@ -255,12 +314,14 @@ export function CodesManager({ initialCodes, isAdmin }: CodesManagerProps) {
               key={item.id}
               item={item}
               isAdmin={isAdmin}
+              isOpen={expandedIds.has(item.id)}
+              onToggle={handleToggleCard}
               onEdit={handleEdit}
               onDelete={handleDelete}
             />
           ))
         )}
-      </div>
+      </section>
 
       {/* ── Admin Create / Edit Modal ── */}
       {modalOpen && (
@@ -452,11 +513,52 @@ export function CodesManager({ initialCodes, isAdmin }: CodesManagerProps) {
           font-weight: 600;
         }
 
-        /* ── Feed ── */
+        /* ── Feed Bar & List ── */
+        .feed-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 10px;
+          padding: 0 4px;
+        }
+        .feed-summary {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 12.5px;
+        }
+        .feed-count {
+          font-weight: 700;
+          color: var(--text-primary);
+        }
+        .feed-hint {
+          color: var(--text-muted);
+        }
+        .toggle-all-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          min-height: 32px;
+          padding: 0 12px;
+          border-radius: var(--radius-md);
+          font-size: 12px;
+          font-weight: 600;
+          color: var(--text-secondary);
+          background: var(--bg-surface);
+          border: 1px solid var(--border-default);
+          cursor: pointer;
+          transition: all 140ms ease;
+        }
+        .toggle-all-btn:hover {
+          color: var(--text-primary);
+          border-color: var(--color-primary);
+          background: rgba(99, 102, 241, 0.1);
+        }
         .codes-feed {
           display: flex;
           flex-direction: column;
-          gap: 20px;
+          gap: 12px;
         }
         .empty-state {
           display: flex;

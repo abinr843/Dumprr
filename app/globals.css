@@ -42,6 +42,8 @@ ul, ol { list-style: none; }
    ============================================================ */
 
 :root {
+  interpolate-size: allow-keywords;
+
   /* ── Brand Palette ── */
   --color-primary:       #6366f1;
   --color-primary-hover: #4f46e5;
@@ -1499,5 +1501,41 @@ html.lenis body { height: auto; }
     left: var(--space-4);
     right: var(--space-4);
     transform: none;
+  }
+}
+
+/* ============================================================
+   34. CODE DROPDOWN DISCLOSURE (Modern Web Guidance)
+   Top-level unscoped rules for @starting-style & intrinsic sizing
+   ============================================================ */
+
+.code-dropdown-panel {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+  block-size: auto;
+  opacity: 1;
+  transition:
+    block-size 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.22s ease,
+    content-visibility 0.34s allow-discrete,
+    display 0.34s allow-discrete;
+}
+
+.code-dropdown-panel[hidden] {
+  block-size: 0;
+  opacity: 0;
+}
+
+@starting-style {
+  .code-dropdown-panel:not([hidden]) {
+    block-size: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code-dropdown-panel {
+    transition: none !important;
   }
 }
